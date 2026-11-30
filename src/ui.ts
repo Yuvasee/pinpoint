@@ -178,15 +178,15 @@ export class Overlay {
     this.fab.hidden = !on;
   }
 
-  /** Shows the frozen frame (or a dim veil without one) and the panel. */
-  open(frame: HTMLCanvasElement | null): void {
+  /** Shows the frozen frame (or a dim veil without one) and the panel, with `shapes` already drawn. */
+  open(frame: HTMLCanvasElement | null, shapes: Point[][] = []): void {
     this.frame?.remove();
     this.frame = frame;
     if (frame) {
       frame.className = "frame";
       this.layer.prepend(frame);
     }
-    this.shapes = [];
+    this.shapes = shapes;
     this.live = null;
     this.note.value = "";
     this.setStatus("");

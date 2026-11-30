@@ -1,5 +1,5 @@
 import { getStroke } from "perfect-freehand";
-import { mapCssRectToImage } from "./geometry.ts";
+import { mapCssRectToImage, subdivideSegments } from "./geometry.ts";
 import type { Point, Rect } from "./types.ts";
 
 export const STROKE_COLOR = "#ff3b5c";
@@ -27,7 +27,8 @@ function drawLasso(ctx: CanvasRenderingContext2D, points: readonly Point[], clos
     ctx.fillStyle = FILL_COLOR;
     ctx.fill();
   }
-  const input = closed && points[0] ? [...points, points[0]] : points;
+  // perfect-freehand pulls each point towards the previous one, so long edges (a box) need filling in.
+  const input = subdivideSegments(closed && points[0] ? [...points, points[0]] : points);
   const outline = getStroke(input as unknown as number[][], {
     size: STROKE_SIZE,
     thinning: 0.4,

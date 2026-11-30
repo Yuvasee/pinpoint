@@ -50,6 +50,15 @@ export function renderNote(report: PinpointReport): string {
       `- Shape ${i + 1}: ${s.crop ?? "no crop"}, box ${b?.x},${b?.y} ${b?.width}×${b?.height}${top ? `, ${top}` : ""}`,
     );
   }
+  const sel = report.selection;
+  if (sel) {
+    const where = [
+      sel.shape === null ? "" : ` (shape ${sel.shape + 1})`,
+      sel.heading ? ` under "${sel.heading}"` : "",
+    ].join("");
+    const text = sel.text.replace(/\s+/g, " ").trim();
+    lines.push(`- Selected text${where}: "${text.length > 300 ? `${text.slice(0, 299)}…` : text}"`);
+  }
   if (report.attachments?.length) lines.push(`- Attachments: ${report.attachments.join(", ")}`);
   if (report.errors?.length) lines.push(`- Errors: ${report.errors.join("; ")}`);
   return `${lines.join("\n")}\n`;

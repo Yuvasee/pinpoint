@@ -77,3 +77,18 @@ export function mapCssRectToImage(
 export function roundPoint([x, y]: Point): Point {
   return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
 }
+
+/** Adds points along each segment so that none is longer than `maxStep`. */
+export function subdivideSegments(points: readonly Point[], maxStep = 4): Point[] {
+  const out: Point[] = [];
+  for (const [i, p] of points.entries()) {
+    const prev = points[i - 1];
+    if (prev) {
+      const n = Math.ceil(Math.hypot(p[0] - prev[0], p[1] - prev[1]) / maxStep);
+      for (let k = 1; k < n; k++)
+        out.push([prev[0] + ((p[0] - prev[0]) * k) / n, prev[1] + ((p[1] - prev[1]) * k) / n]);
+    }
+    out.push(p);
+  }
+  return out;
+}
