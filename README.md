@@ -77,6 +77,19 @@ The file names come from the client. Check them before they touch a disk or a da
 built-in receivers do: only letters, digits, `.`, `_` and `-`, starting with a letter or digit, at
 most 100 characters, no `..`, no duplicates, not `report.json` or `note.md`.
 
+### Without a bundler: a plain script tag
+
+The build also writes `dist/pinpoint.iife.js` (about 50 KB, 19 KB gzipped): one minified file that
+puts the whole browser API on a global `Pinpoint`. `modern-screenshot` is bundled into it, not
+loaded lazily, since a single file cannot load a chunk of its own.
+
+```html
+<script src="/static/pinpoint.iife.js"></script>
+<script>
+  Pinpoint.createPinpoint({ transport: Pinpoint.httpTransport({ url: "/feedback" }) });
+</script>
+```
+
 ### All options
 
 ```ts
@@ -267,7 +280,7 @@ pnpm install
 pnpm test                          # unit tests (vitest, happy-dom)
 pnpm demo                          # demo page on :4189, reports into .pinpoint/reports
 node tools/e2e-demo.ts <out-dir>   # headless Chrome check of the whole flow (CDP port 9460)
-pnpm build                         # dist/ with types
+pnpm build                         # dist/ with types, plus dist/pinpoint.iife.js
 ```
 
 ## License
