@@ -5,6 +5,7 @@ import {
   type PinpointReport,
   type Point,
   REPORT_VERSION,
+  type ReportSelection,
 } from "./types.ts";
 
 export interface ReportInput {
@@ -19,6 +20,7 @@ export interface ReportInput {
     dom: DomElementInfo[];
     region: unknown;
   }>;
+  selection?: ReportSelection | null;
   context: unknown;
   attachments: string[];
   errors?: string[];
@@ -48,6 +50,7 @@ export function buildReport(input: ReportInput): PinpointReport {
         region: toJson(s.region),
       };
     }),
+    ...(input.selection ? { selection: input.selection } : {}),
     context: toJson(input.context),
     attachments: input.attachments,
     errors: input.errors ?? [],

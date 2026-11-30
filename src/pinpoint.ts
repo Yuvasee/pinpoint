@@ -4,6 +4,7 @@ import { annotateFrame, cropImage, encodeImage, extensionOf } from "./draw.ts";
 import { measureBbox, measureImageScale } from "./geometry.ts";
 import { isEditable, matchesHotkey, parseHotkey } from "./hotkey.ts";
 import { buildReport, isSafeFileName, stripParam } from "./report.ts";
+import { type PageSelection, readSelection } from "./selection.ts";
 import type {
   CaptureMethod,
   PinpointHost,
@@ -48,6 +49,7 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
   let enabled = options.enabled ?? true;
   let opening = false;
   let frame: { canvas: HTMLCanvasElement; method: CaptureMethod } | null = null;
+  let selection: PageSelection | null = null;
 
   const strings = { ...DEFAULT_STRINGS, ...options.strings };
   const overlay = new Overlay(strings, {
@@ -78,11 +80,13 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
     if (!enabled || opening || overlay.isOpen) return;
     opening = true;
     try {
+      // Read first: the host's onOpen, a permission prompt or the widget's focus may clear it.
+      selection = readSelection(window.getSelection(), readViewport());
       overlay.setButtonVisible(false);
       await host.onOpen?.();
       await nextFrames(2);
       frame = await grabFrame();
-      overlay.open(frame?.canvas ?? null);
+      overlay.open(frame?.canvas ?? null, selection?.box ? [selection.box] : []);
     } catch (error) {
       console.warn("pinpoint: could not open", error);
       overlay.setButtonVisible(enabled && options.button === true);
@@ -105,6 +109,7 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
     if (!overlay.isOpen) return;
     overlay.close(enabled && options.button === true);
     frame = null;
+    selection = null;
     host.onClose?.();
     if (sent) overlay.showToast(strings.sent);
   }
@@ -124,7 +129,7 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
     note: string,
     shapes: Point[][],
   ): Promise<{ report: PinpointReport; files: ReportFile[] }> {
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const viewport = readViewport();
     const files: ReportFile[] = [];
     const crops: (string | null)[] = shapes.map(() => null);
     let screenshot: PinpointReport["screenshot"] = null;
@@ -182,6 +187,10 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
       },
       screenshot,
       shapes: reportShapes,
+      selection: selection && {
+        ...selection.info,
+        shape: selection.box && isSamePolygon(shapes[0], selection.box) ? 0 : null,
+      },
       context,
       attachments: names,
       errors,
@@ -219,6 +228,14 @@ async function callHost<T>(fn: () => T | Promise<T>): Promise<Awaited<T> | { err
     console.warn("pinpoint: host hook failed", error);
     return { error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+function readViewport(): { width: number; height: number } {
+  return { width: window.innerWidth, height: window.innerHeight };
+}
+
+function isSamePolygon(a: readonly Point[] | undefined, b: readonly Point[]): boolean {
+  return a?.length === b.length && a.every((p, i) => p[0] === b[i]?.[0] && p[1] === b[i]?.[1]);
 }
 
 function nextFrames(n: number): Promise<void> {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { renderNote } from "../src/folder.ts";
 import { buildFolderName, buildReport, isSafeFileName, stripParam } from "../src/report.ts";
+import { makeReport } from "./fixtures.ts";
 
 const page = {
   url: "https://example.test/",
@@ -79,5 +81,22 @@ describe("report assembly", () => {
     expect(isSafeFileName("shape-1.webp")).toBe(true);
     for (const bad of ["../x", "a/b", ".hidden", "", "a..b", "x".repeat(101)])
       expect(isSafeFileName(bad)).toBe(false);
+  });
+
+  it("lists the selected text in note.md, short", () => {
+    const report = makeReport();
+    expect(renderNote(report)).not.toContain("Selected text");
+    report.selection = {
+      text: `Run the\n installer ${"x".repeat(400)}`,
+      truncated: false,
+      heading: "Install",
+      selector: "p",
+      shape: 0,
+    };
+    const line = renderNote(report)
+      .split("\n")
+      .find((l) => l.startsWith("- Selected text"));
+    expect(line).toMatch(/^- Selected text \(shape 1\) under "Install": "Run the installer x+…"$/);
+    expect(line?.length).toBeLessThan(360);
   });
 });

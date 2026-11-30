@@ -5,6 +5,7 @@ import {
   mapCssRectToImage,
   measureBbox,
   measureImageScale,
+  subdivideSegments,
   thinPoints,
 } from "../src/geometry.ts";
 import type { Point } from "../src/types.ts";
@@ -91,5 +92,23 @@ describe("DPR mapping", () => {
     expect(r.y).toBe(Math.floor(786.2 * 1.5));
     expect(r.y + r.height).toBe(1200);
     expect(r.width).toBe(Math.ceil(15.3 * 1.5));
+  });
+
+  it("fills long segments so no step is longer than the limit", () => {
+    const out = subdivideSegments(
+      [
+        [0, 0],
+        [10, 0],
+        [10, 3],
+      ],
+      4,
+    );
+    expect(out).toEqual([
+      [0, 0],
+      [10 / 3, 0],
+      [20 / 3, 0],
+      [10, 0],
+      [10, 3],
+    ]);
   });
 });

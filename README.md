@@ -140,6 +140,22 @@ input, a textarea, a select or a contenteditable element.
 While the widget is open: `Esc` cancels, `Cmd/Ctrl+Enter` sends, `Cmd/Ctrl+Z` undoes the last
 circle (outside the note field). Keyboard and pointer events do not reach the page.
 
+## Selected text
+
+If the person has text selected on the page when pinpoint opens (hotkey, button or `open()`), it
+opens with one box already drawn around the whole selection (one box, not one per line), padded by
+4 px and clipped to the viewport. The box is shape 1, with its crop and DOM elements like any
+circle; they can add circles, undo the box, type the note and send. The report gets a `selection`
+field:
+
+- `text`: the selected text, at most 2,000 characters (`truncated` says whether it was cut);
+- `heading`: the text of the nearest `h1`–`h6` at or before the start of the selection, or `null`;
+- `selector`: a short CSS path of the element holding the whole selection;
+- `shape`: index in `shapes` of the box (`0`), or `null` if it was undone or the selection is
+  scrolled out of view (the text is still sent).
+
+Without a selection nothing changes, and the report has no `selection` field.
+
 ## Screenshots: tab capture vs DOM snapshot
 
 The frame is taken before the widget draws, so the widget is never in it. Two ways, in this order:
@@ -180,6 +196,7 @@ downscaled capture. Images are WebP, or JPEG where the browser cannot encode Web
     "dom": [{ "selector": "#app > section.panel > button.primary", "tag", "id", "classes", "data": { "action": "save" }, "text": "≤120 chars", "rect": {…}, "hits": 12 }],
     "region": /* host.describeRegion result */
   }],
+  "selection": { "text": "≤2,000 chars", "truncated": false, "heading": "Install" | null, "selector": "#setup > p.lead", "shape": 0 | null }, // only when text was selected
   "context": /* host.context result */,
   "attachments": ["state.json"],
   "errors": []
@@ -189,7 +206,9 @@ downscaled capture. Images are WebP, or JPEG where the browser cannot encode Web
 `dom` lists the most specific elements hit on a grid inside the shape (an element is dropped when
 one of its descendants was also hit), most-hit first, at most 20; the widget is never listed.
 `data` holds the element's `data-*` attributes. The types are exported as `PinpointReport` and
-friends.
+friends. Within a version, fields are only added, and an added field is optional (`selection`), so
+a reader of version 1 still reads every version 1 report; a field changed or removed means a new
+version.
 
 A folder written by the Vite plugin or `pinpoint pull` is named
 `<YYYYMMDD-HHMMSS>-<slug-of-note>` (e.g. `20261127-143005-the-save-button-is-cut-off`) and holds

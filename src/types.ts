@@ -34,6 +34,19 @@ export interface ReportShape extends Shape {
   region: unknown;
 }
 
+/** Text the person had selected when pinpoint opened. */
+export interface ReportSelection {
+  /** At most 2,000 characters, as the browser reports the selection. */
+  text: string;
+  truncated: boolean;
+  /** Text of the nearest h1–h6 at or before the selection's start. */
+  heading: string | null;
+  /** Short CSS path of the element holding the whole selection. */
+  selector: string;
+  /** Index in `shapes` of the box drawn around it; null if removed before sending or off-screen. */
+  shape: number | null;
+}
+
 export type CaptureMethod = "display-media" | "dom" | "none";
 
 export interface PinpointReport {
@@ -50,6 +63,8 @@ export interface PinpointReport {
   };
   screenshot: { file: string; width: number; height: number; method: CaptureMethod } | null;
   shapes: ReportShape[];
+  /** Present only when text was selected on the page as pinpoint opened. */
+  selection?: ReportSelection;
   context: unknown;
   attachments: string[];
   /** Host hooks that failed while the report was put together; empty when all went well. */

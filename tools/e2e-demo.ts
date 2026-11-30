@@ -188,6 +188,79 @@ try {
     });
     await page.waitFor("!window.pinpoint.isOpen");
     check(run.name, "Esc cancels", true);
+
+    // Text selection, opened by the hotkey and by the floating button.
+    for (const via of ["hotkey", "button"] as const) {
+      const tag = `${run.name}-selection-${via}`;
+      const [text, x, y, w, h] = await page.eval<[string, number, number, number, number]>(`(() => {
+        const t = document.querySelector("#notes p").firstChild;
+        const r = document.createRange();
+        r.setStart(t, 7);
+        r.setEnd(t, t.length - 60);
+        const s = getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        const b = r.getBoundingClientRect();
+        return [s.toString(), b.x, b.y, b.width, b.height];
+      })()`);
+      const seen = new Set(readdirSync(reports));
+      if (via === "hotkey") await pressHotkey(page, "Backquote", "~");
+      else await clickAt(page, 36, run.h - 36);
+      await page.waitFor("window.pinpoint.isOpen", 20000);
+      await sleep(200);
+      await page.send("Input.insertText", { text: `selected via ${via}` });
+      await sleep(150);
+      writeFileSync(join(out, `demo-${tag}-overlay.png`), await screenshot(page));
+      const [bx, by] = await widgetCentre(page, '[data-act="send"]');
+      await clickAt(page, bx, by);
+      await page.waitFor("!window.pinpoint.isOpen", 20000);
+      await sleep(300);
+      const name = readdirSync(reports).find((n) => !seen.has(n));
+      check(tag, "report folder written", Boolean(name), name ?? "none");
+      if (!name) continue;
+      const rep = JSON.parse(readFileSync(join(reports, name, "report.json"), "utf8"));
+      const sel = rep.selection;
+      check(tag, "selection text", sel?.text === text, JSON.stringify(sel?.text?.slice(0, 40)));
+      check(tag, "selection heading", sel?.heading === "Notes", String(sel?.heading));
+      check(tag, "selection path", sel?.selector === "#notes > p.lead", String(sel?.selector));
+      check(tag, "one box, shape 1", sel?.shape === 0 && rep.shapes.length === 1, "");
+      const bb = rep.shapes[0]?.bbox;
+      const want = { x: x - 4, y: y - 4, width: w + 8, height: h + 8 };
+      check(
+        tag,
+        "box = selection rect + 4 px",
+        !!bb &&
+          Math.abs(bb.x - want.x) <= 1 &&
+          Math.abs(bb.y - want.y) <= 1 &&
+          Math.abs(bb.width - want.width) <= 1 &&
+          Math.abs(bb.height - want.height) <= 1,
+        `${JSON.stringify(bb)} vs rect ${[x, y, w, h].map(Math.round).join(",")}`,
+      );
+      if (!bb || !rep.screenshot) continue;
+      const s = rep.screenshot.width / run.w;
+      const ring: Array<[number, number]> = [];
+      const edges: Array<[number, number]> = [
+        [bb.x + bb.width / 2, bb.y],
+        [bb.x + bb.width, bb.y + bb.height / 2],
+        [bb.x + bb.width / 2, bb.y + bb.height],
+        [bb.x, bb.y + bb.height / 2],
+      ];
+      for (const [ex, ey] of edges)
+        for (let d = -2; d <= 2; d++)
+          ring.push(
+            [Math.round(ex * s), Math.round((ey + d) * s)],
+            [Math.round((ex + d) * s), Math.round(ey * s)],
+          );
+      const px = await readPixels(
+        page,
+        readFileSync(join(reports, name, rep.screenshot.file)),
+        rep.screenshot.file.endsWith(".webp") ? "image/webp" : "image/jpeg",
+        ring,
+      );
+      const red = (p?: number[]) => !!p && p[0] > 200 && p[1] < 120;
+      const perEdge = edges.map((_, i) => px.slice(i * 10, i * 10 + 10).some(red));
+      check(tag, "stroke on all four box edges", perEdge.every(Boolean), perEdge.join(" "));
+    }
   }
 } catch (error) {
   check("all", "run", false, String(error));
