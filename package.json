@@ -37,7 +37,7 @@
     "./migrations/*": "./migrations/*"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js && vite build --config vite.browser.config.ts --logLevel warn",
     "prepare": "npm run build",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
