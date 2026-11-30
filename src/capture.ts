@@ -125,6 +125,9 @@ export async function captureDom(
       scale: window.devicePixelRatio || 1,
       filter: (node) => node !== exclude,
       style: { transform: `translate(${-window.scrollX}px, ${-window.scrollY}px)` },
+      // In an opaque origin (a sandboxed page) the library's own helper iframe is cross-origin and throws;
+      // a detached one has no window, so the library skips its default-style lookup.
+      ...(self.origin === "null" ? { sandbox: document.createElement("iframe") } : {}),
     });
   } catch (error) {
     console.warn("pinpoint: DOM snapshot failed", error);
