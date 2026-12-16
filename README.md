@@ -158,7 +158,9 @@ Without a selection nothing changes, and the report has no `selection` field.
 
 ## Screenshots: tab capture vs DOM snapshot
 
-The frame is taken before the widget draws, so the widget is never in it. Two ways, in this order:
+The widget is never in the frame. Tab capture is taken before the widget draws. The DOM snapshot
+takes seconds on a large page, so the widget opens first and the snapshot is taken at send, without
+the widget; the wheel cannot scroll the page meanwhile. Two ways, in this order:
 
 1. **Tab capture** (`getDisplayMedia`, asking for the current tab). Used when `capture` is `"auto"`
    (the default), the browser has `navigator.mediaDevices.getDisplayMedia`, and the person has not
