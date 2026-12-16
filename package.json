@@ -1,7 +1,6 @@
 {
-  "name": "pinpoint",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@yuvasee/pinpoint",
+  "version": "0.2.0",
   "description": "Visual feedback from a human to a coding agent: circle areas of a running web app, add a note, send.",
   "type": "module",
   "license": "MIT",
@@ -9,13 +8,20 @@
     "type": "git",
     "url": "git+https://github.com/Yuvasee/pinpoint.git"
   },
+  "homepage": "https://github.com/Yuvasee/pinpoint#readme",
+  "bugs": {
+    "url": "https://github.com/Yuvasee/pinpoint/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "packageManager": "pnpm@10.30.1",
   "files": [
     "dist",
     "migrations"
   ],
   "bin": {
-    "pinpoint": "./dist/cli.js"
+    "pinpoint": "dist/cli.js"
   },
   "exports": {
     ".": {
@@ -39,6 +45,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js && vite build --config vite.browser.config.ts --logLevel warn",
     "prepare": "npm run build",
+    "prepublishOnly": "npm test",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome check --write .",
