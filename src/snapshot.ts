@@ -1,3 +1,6 @@
+const FETCH_TIMEOUT_MS = 3000;
+const DECODE_TIMEOUT_MS = 5000;
+
 /**
  * A picture of the viewport drawn from a copy of the DOM and the page's own stylesheets, so the
  * browser computes the styles once, instead of the page inlining them element by element. Throws
@@ -76,7 +79,7 @@ export async function snapshotViewport(
     "</foreignObject></svg>";
   const picture = new Image();
   picture.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/\p{Surrogate}/gu, "?"))}`;
-  await picture.decode();
+  await rejectAfter(DECODE_TIMEOUT_MS, picture.decode());
 
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * scale);
@@ -87,6 +90,14 @@ export async function snapshotViewport(
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(picture, 0, 0, canvas.width, canvas.height);
   return canvas;
+}
+
+function rejectAfter<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer in ${ms} ms`)), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
 
 /** A scrolled box is drawn from its top, so its content moves up by what was scrolled. */
@@ -137,7 +148,7 @@ async function inlineUrls(
 async function fetchAsDataUrl(url: string): Promise<string> {
   if (!url || url.startsWith("data:")) return url;
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!response.ok) return "data:,";
     const blob = await response.blob();
     return await new Promise((resolve, reject) => {
