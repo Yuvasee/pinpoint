@@ -1,3 +1,4 @@
+import { snapshotViewport } from "./snapshot.ts";
 import type { CaptureMethod, PinpointHost } from "./types.ts";
 
 export interface Frame {
@@ -97,10 +98,28 @@ function waitForFreshFrame(video: HTMLVideoElement): Promise<void> {
 }
 
 /**
- * Fallback: a DOM snapshot of the viewport. Canvases are swapped for the host's capture of them
- * during the snapshot, since a WebGL canvas without preserveDrawingBuffer reads back blank.
+ * Fallback: a DOM snapshot of the viewport. A page the fast copy cannot draw goes through
+ * modern-screenshot, which inlines every element's styles and takes many seconds on a long page.
  */
 export async function captureDom(
+  host: PinpointHost,
+  exclude: Element,
+): Promise<HTMLCanvasElement | null> {
+  const toDataUrl = (canvas: HTMLCanvasElement): string =>
+    convertImageToDataUrl(host.captureCanvas?.(canvas) ?? canvas);
+  try {
+    return await snapshotViewport(exclude, readPageBackground(), toDataUrl);
+  } catch (error) {
+    console.warn("pinpoint: fast snapshot failed", error);
+    return captureWithModernScreenshot(host, exclude);
+  }
+}
+
+/**
+ * Canvases are swapped for the host's capture of them during the snapshot, since a WebGL canvas
+ * without preserveDrawingBuffer reads back blank.
+ */
+async function captureWithModernScreenshot(
   host: PinpointHost,
   exclude: Element,
 ): Promise<HTMLCanvasElement | null> {

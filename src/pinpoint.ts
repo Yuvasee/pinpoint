@@ -50,6 +50,7 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
   let opening = false;
   let frame: { canvas: HTMLCanvasElement; method: CaptureMethod } | null = null;
   let selection: PageSelection | null = null;
+  let scrollAtOpen = { left: 0, top: 0 };
 
   const strings = { ...DEFAULT_STRINGS, ...options.strings };
   const overlay = new Overlay(strings, {
@@ -82,10 +83,10 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
     try {
       // Read first: the host's onOpen, a permission prompt or the widget's focus may clear it.
       selection = readSelection(window.getSelection(), readViewport());
+      scrollAtOpen = { left: window.scrollX, top: window.scrollY };
       overlay.setButtonVisible(false);
       await host.onOpen?.();
-      await nextFrames(2);
-      frame = await grabFrame();
+      frame = await grabTabFrame();
       overlay.open(frame?.canvas ?? null, selection?.box ? [selection.box] : []);
     } catch (error) {
       console.warn("pinpoint: could not open", error);
@@ -96,11 +97,19 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
     }
   }
 
-  async function grabFrame(): Promise<{ canvas: HTMLCanvasElement; method: CaptureMethod } | null> {
-    if (options.capture !== "dom") {
-      const canvas = await tab.grab();
-      if (canvas) return { canvas, method: "display-media" };
-    }
+  async function grabTabFrame(): Promise<typeof frame> {
+    if (options.capture === "dom") return null;
+    await nextFrames(2);
+    const canvas = await tab.grab();
+    return canvas ? { canvas, method: "display-media" } : null;
+  }
+
+  // Not at open: it blocks the main thread for seconds on a large page.
+  async function grabDomFrame(): Promise<typeof frame> {
+    // The circles are in viewport pixels, and keys or the scrollbar can still scroll the page.
+    window.scrollTo({ ...scrollAtOpen, behavior: "instant" });
+    // Lets the busy status paint first.
+    await nextFrames(2);
     const canvas = await captureDom(host, overlay.host);
     return canvas ? { canvas, method: "dom" } : null;
   }
@@ -117,6 +126,7 @@ export function createPinpoint(options: PinpointOptions): Pinpoint {
   async function send(note: string, shapes: Point[][]): Promise<void> {
     overlay.setBusy(true);
     try {
+      frame ??= await grabDomFrame();
       const submission = await assemble(note, shapes);
       await options.transport(submission);
       finish(true);
@@ -240,6 +250,8 @@ function isSamePolygon(a: readonly Point[] | undefined, b: readonly Point[]): bo
 
 function nextFrames(n: number): Promise<void> {
   return new Promise((resolve) => {
+    // A background tab gets no animation frames.
+    setTimeout(resolve, 500);
     const step = (left: number): void => {
       if (left <= 0) resolve();
       else requestAnimationFrame(() => step(left - 1));

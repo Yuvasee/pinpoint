@@ -158,7 +158,9 @@ Without a selection nothing changes, and the report has no `selection` field.
 
 ## Screenshots: tab capture vs DOM snapshot
 
-The frame is taken before the widget draws, so the widget is never in it. Two ways, in this order:
+The widget is never in the frame. Tab capture is taken before the widget draws. The DOM snapshot
+takes seconds on a large page, so the widget opens first and the snapshot is taken at send, without
+the widget; the wheel cannot scroll the page meanwhile. Two ways, in this order:
 
 1. **Tab capture** (`getDisplayMedia`, asking for the current tab). Used when `capture` is `"auto"`
    (the default), the browser has `navigator.mediaDevices.getDisplayMedia`, and the person has not
@@ -166,11 +168,14 @@ The frame is taken before the widget draws, so the widget is never in it. Two wa
    browser asks once; the stream is kept for the page's life (stopped on `pagehide`), so later opens
    do not ask again. Chromium-based browsers offer "this tab" directly (`preferCurrentTab`); others
    show their usual screen picker, and the person should pick this tab or window.
-2. **DOM snapshot** (`modern-screenshot`): a re-render of the viewport from the DOM. Used when the
-   person refuses tab capture (remembered until reload), when the browser has no
-   `getDisplayMedia` (most mobile browsers), when tab capture fails for any other reason, or always
-   with `capture: "dom"`. A WebGL canvas without `preserveDrawingBuffer` reads back blank, so during
-   the snapshot each `<canvas>` is replaced by what `host.captureCanvas(canvas)` returns, if given.
+2. **DOM snapshot**: a re-render of the viewport from the DOM. Used when the person refuses tab
+   capture (remembered until reload), when the browser has no `getDisplayMedia` (most mobile
+   browsers), when tab capture fails for any other reason, or always with `capture: "dom"`. The DOM
+   is copied with the page's own stylesheets and each element's height, so a long page takes about
+   a second. A page with a shadow root, a readable frame or a stylesheet the script may not read goes
+   through `modern-screenshot` instead, which inlines every style and is many times slower. A WebGL
+   canvas without `preserveDrawingBuffer` reads back blank, so each `<canvas>` is replaced by what
+   `host.captureCanvas(canvas)` returns, if given.
 
 `report.screenshot.method` says which one was used (`"display-media"` or `"dom"`); `screenshot` is
 `null` if both failed, and the report is still sent.

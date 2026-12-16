@@ -59,6 +59,7 @@ const CSS = `
 }
 .fab:hover { opacity: 1; }
 .overlay { position: fixed; inset: 0; pointer-events: auto; cursor: crosshair; }
+.ink { touch-action: none; }
 .frame, .ink { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .frame { background: rgba(0,0,0,.25); }
 .panel {
@@ -71,7 +72,7 @@ const CSS = `
 textarea {
   width: 100%; min-height: 64px; max-height: 40vh; resize: vertical; padding: 10px 12px;
   border-radius: 12px; border: 1px solid #3a3e4b; background: #11131a; color: inherit;
-  font-size: 14px; line-height: 1.4; outline: none;
+  font-size: 14px; line-height: 1.4; outline: none; overscroll-behavior: contain;
 }
 textarea:focus { border-color: #6b7cff; }
 .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
@@ -108,6 +109,7 @@ export class Overlay {
   private readonly note: HTMLTextAreaElement;
   private readonly status: HTMLSpanElement;
   private readonly sendButton: HTMLButtonElement;
+  private readonly cancelButton: HTMLButtonElement;
   private readonly toast: HTMLDivElement;
   private frame: HTMLCanvasElement | null = null;
   private shapes: Point[][] = [];
@@ -158,7 +160,8 @@ export class Overlay {
     $('[data-act="undo"]').textContent = strings.undo;
     $('[data-act="clear"]').textContent = strings.clear;
     $<HTMLButtonElement>('[data-act="move"]').title = strings.move;
-    $('[data-act="cancel"]').textContent = strings.cancel;
+    this.cancelButton = $('[data-act="cancel"]');
+    this.cancelButton.textContent = strings.cancel;
     this.sendButton.textContent = strings.send;
 
     for (const type of SWALLOWED) this.host.addEventListener(type, (e) => e.stopPropagation());
@@ -167,6 +170,15 @@ export class Overlay {
     this.note.addEventListener("input", () => this.refresh());
     this.root.addEventListener("keydown", (e) => this.onKey(e as KeyboardEvent));
     this.bindDrawing();
+    // The snapshot is taken at send, so the page must not scroll under the circles.
+    this.layer.addEventListener(
+      "wheel",
+      (e) => {
+        const inNote = e.target === this.note && this.note.scrollHeight > this.note.clientHeight;
+        if (!inNote) e.preventDefault();
+      },
+      { passive: false },
+    );
     document.documentElement.append(this.host);
   }
 
@@ -241,6 +253,7 @@ export class Overlay {
   private refresh(): void {
     const empty = this.shapes.length === 0 && this.note.value.trim() === "";
     this.sendButton.disabled = this.busy || empty;
+    this.cancelButton.disabled = this.busy;
   }
 
   private onPanelClick(e: Event): void {
