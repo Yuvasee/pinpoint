@@ -45,7 +45,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js && vite build --config vite.browser.config.ts --logLevel warn",
     "prepare": "npm run build",
-    "prepublishOnly": "npm test",
+    "prepublishOnly": "pnpm build && pnpm test",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome check --write .",
