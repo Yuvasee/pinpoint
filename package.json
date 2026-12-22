@@ -1,5 +1,5 @@
 {
-  "name": "@yuvasee/pinpoint",
+  "name": "@v9v/pinpoint",
   "version": "0.2.0",
   "description": "Visual feedback from a human to a coding agent: circle areas of a running web app, add a note, send.",
   "type": "module",
