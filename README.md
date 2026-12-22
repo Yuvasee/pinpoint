@@ -20,7 +20,7 @@ server, or Cloudflare D1, from which a CLI pulls reports into folders.
 ## Install
 
 ```sh
-npm i @yuvasee/pinpoint
+npm i @v9v/pinpoint
 ```
 
 To install an unreleased commit, use GitHub: `github:Yuvasee/pinpoint#<sha>`. The package then builds
@@ -29,13 +29,13 @@ itself on install (`prepare`). pnpm runs that build only when the package is lis
 
 ```yaml
 onlyBuiltDependencies:
-  - "@yuvasee/pinpoint"
+  - "@v9v/pinpoint"
 ```
 
 ## Quick start: your own endpoint
 
 ```ts
-import { createPinpoint, httpTransport } from "@yuvasee/pinpoint";
+import { createPinpoint, httpTransport } from "@v9v/pinpoint";
 
 const pinpoint = createPinpoint({
   transport: httpTransport({ url: "https://api.example.com/feedback", key: "…" }),
@@ -86,7 +86,7 @@ loaded lazily, since a single file cannot load a chunk of its own.
 ### All options
 
 ```ts
-import { createPinpoint, httpTransport, readKeyFromUrl } from "@yuvasee/pinpoint";
+import { createPinpoint, httpTransport, readKeyFromUrl } from "@v9v/pinpoint";
 
 const key = import.meta.env.DEV ? null : readKeyFromUrl(); // ?pinpoint=<key>, remembered
 const pinpoint = createPinpoint({
@@ -118,8 +118,8 @@ report (`region`/`context` become `{ error }`, a failed `attachments()` is liste
 `readKeyFromUrl()` lets you hand a tester a link instead of shipping the key in your bundle: it
 reads `?pinpoint=<key>`, stores it in `localStorage`, and removes it from the address bar, so the
 key ends up in neither screenshots nor shared links. `?pinpoint=off` forgets it. To check for the
-key without loading the widget (and its dependencies), import it from `@yuvasee/pinpoint/gate` and load
-`@yuvasee/pinpoint` lazily only when a key is present. Reports never contain the key: the `pinpoint`
+key without loading the widget (and its dependencies), import it from `@v9v/pinpoint/gate` and load
+`@v9v/pinpoint` lazily only when a key is present. Reports never contain the key: the `pinpoint`
 parameter (or `keyParam`) is stripped from `page.url`.
 
 ## Hotkey and keys
@@ -212,11 +212,11 @@ A folder written by the Vite plugin or `pinpoint pull` is named
 `<YYYYMMDD-HHMMSS>-<slug-of-note>` (e.g. `20261127-143005-the-save-button-is-cut-off`) and holds
 `report.json`, `note.md`, the images and the attachments.
 
-## Vite dev server: `@yuvasee/pinpoint/vite`
+## Vite dev server: `@v9v/pinpoint/vite`
 
 ```ts
 // vite.config.ts
-import { pinpoint } from "@yuvasee/pinpoint/vite";
+import { pinpoint } from "@v9v/pinpoint/vite";
 export default defineConfig({ plugins: [pinpoint({ dir: "./feedback" })] });
 ```
 
@@ -230,13 +230,13 @@ cwd). Options: `route` (default `/__pinpoint`), `maxBytes` (default 25 MB), `onR
 (called with each new folder, e.g. to notify an agent). Dev server only, no key check: anyone who
 can reach the dev server can post.
 
-## Cloudflare Pages Functions + D1: `@yuvasee/pinpoint/cloudflare`
+## Cloudflare Pages Functions + D1: `@v9v/pinpoint/cloudflare`
 
 For a deployed app, reports go into a D1 database and a CLI pulls them into folders.
 
 ```ts
 // functions/pinpoint.ts
-import { createPinpointHandler } from "@yuvasee/pinpoint/cloudflare";
+import { createPinpointHandler } from "@v9v/pinpoint/cloudflare";
 export const onRequestPost = createPinpointHandler({
   binding: "DB", // env name of the D1 binding (default)
   keyEnv: "PINPOINT_KEY", // env name of the secret the widget's key must match (default)
@@ -246,8 +246,8 @@ export const onRequestPost = createPinpointHandler({
 
 Setup:
 
-1. Apply the schema: `wrangler d1 execute <db> --remote --file node_modules/@yuvasee/pinpoint/migrations/0001_pinpoint.sql`
-   (also exported as `@yuvasee/pinpoint/migrations/0001_pinpoint.sql`).
+1. Apply the schema: `wrangler d1 execute <db> --remote --file node_modules/@v9v/pinpoint/migrations/0001_pinpoint.sql`
+   (also exported as `@v9v/pinpoint/migrations/0001_pinpoint.sql`).
 2. Set the key: `wrangler pages secret put PINPOINT_KEY`.
 3. In the app: `httpTransport({ url: "/pinpoint", key: readKeyFromUrl() })`, and open the site
    once with `?pinpoint=<key>`.
